@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       - name: Install checker dependency
         run: python -m pip install --disable-pip-version-check 'PyYAML==6.0.2'
       # With no template arguments the checker inspects every template in
