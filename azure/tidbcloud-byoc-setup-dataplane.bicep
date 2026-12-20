@@ -20,12 +20,12 @@ param dataplaneDnsRoleName string = 'TiDB BYOC Dataplane DNS Record Operator - $
 
 var dataplaneBlobListOnlyCondition = '''!(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read'} AND NOT SubOperationMatches{'Blob.List'})'''
 
-resource storageResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+resource storageResourceGroup 'Microsoft.Resources/resourceGroups@2024-07-01' = {
   name: storageResourceGroupName
   location: location
 }
 
-resource identitiesResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+resource identitiesResourceGroup 'Microsoft.Resources/resourceGroups@2024-07-01' = {
   name: identitiesResourceGroupName
   location: location
 }

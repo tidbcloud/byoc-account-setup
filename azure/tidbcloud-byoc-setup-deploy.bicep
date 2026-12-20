@@ -12,12 +12,12 @@ var acrPushRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/ro
 var readerRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'acdd72a7-3385-48ef-bd42-f606fba81ae7')
 var acrId = resourceId(subscription().subscriptionId, acrResourceGroupName, 'Microsoft.ContainerRegistry/registries', acrName)
 
-resource deploymentResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+resource deploymentResourceGroup 'Microsoft.Resources/resourceGroups@2024-07-01' = {
   name: deploymentResourceGroupName
   location: location
 }
 
-resource acrResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = if (createAcr) {
+resource acrResourceGroup 'Microsoft.Resources/resourceGroups@2024-07-01' = if (createAcr) {
   name: acrResourceGroupName
   location: location
 }
