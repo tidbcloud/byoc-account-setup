@@ -39,17 +39,17 @@ var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microso
 var storageAccountKeyOperatorServiceRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageAccountKeyOperatorServiceRoleId)
 var readerRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', readerRoleId)
 
-resource o11yResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+resource o11yResourceGroup 'Microsoft.Resources/resourceGroups@2024-07-01' = {
   name: o11yResourceGroupName
   location: location
 }
 
-resource o11yInfraResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+resource o11yInfraResourceGroup 'Microsoft.Resources/resourceGroups@2024-07-01' = {
   name: o11yInfraResourceGroupName
   location: location
 }
 
-resource o11yStorageResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+resource o11yStorageResourceGroup 'Microsoft.Resources/resourceGroups@2024-07-01' = {
   name: o11yStorageResourceGroupName
   location: location
 }
