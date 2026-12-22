@@ -88,6 +88,66 @@ Before you begin, ensure you have the following:
    ```
    > Replace `<parameter>` with the value prepared in the previous step
 
+## Revoke and restore access to an AWS role
+
+Use `tidbcloud_byoc_access.py` to suspend or resume access to **one role per command**. The tool operates directly on existing IAM roles. You can use it without redeploying the setup stacks.
+
+**Scope.** A change affects all callers and all regions sharing the selected role in this AWS account. Coordinate the change with anyone using that role. The tool leaves other roles, EKS access entries, and Kubernetes permissions unchanged. Revoking a role alone does not guarantee that all access to a Kubernetes cluster has stopped.
+
+| Value for `--role` | Operations that can be affected |
+|---|---|
+| `auto-deploy-cli` | Region deployment and infrastructure changes |
+| `auto-deploy-sync-image` | Synchronizing images to your ECR repositories and upgrades that need those images |
+| `tidbcloud-dataplane-manager-assumed-role` | Data plane management, including scaling and configuration changes |
+| `tidbcloud-sli-assumed-role` | Reading SLI data from S3 for Clinic |
+
+### Before you start
+
+- Use Python 3.9 or later and AWS CLI v2 with a customer administrator profile independent of the role you are changing. The access script needs only the Python standard library.
+- For `status` and `--dry-run`, grant `iam:GetRole` and `iam:GetRolePolicy` on the selected role. For changes, also grant `iam:UpdateAssumeRolePolicy` and `iam:PutRolePolicy`. Restore also needs `iam:DeleteRolePolicy` when the script created the entire inline policy.
+- Keep your system clock synchronized. Avoid concurrent IAM edits or setup stack updates while access is suspended. CloudFormation updates can replace the trust policy.
+- Run the examples from `iam_roles/`. Replace the profile, example account ID and role below. The script checks the role ARN against the supplied account ID before making changes.
+
+```bash
+export AWS_PROFILE=my-byoc-admin
+ACCOUNT_ID='<your-12-digit-aws-account-id>'
+ROLE=tidbcloud-dataplane-manager-assumed-role
+python3 tidbcloud_byoc_access.py status --account-id "$ACCOUNT_ID" --role "$ROLE"
+```
+
+### Revoke access
+
+Preview the changes, confirm the account and role in the output, then run the second command to apply them.
+
+```bash
+python3 tidbcloud_byoc_access.py revoke --account-id "$ACCOUNT_ID" --role "$ROLE" --dry-run
+python3 tidbcloud_byoc_access.py revoke --account-id "$ACCOUNT_ID" --role "$ROLE"
+python3 tidbcloud_byoc_access.py status --account-id "$ACCOUNT_ID" --role "$ROLE"
+```
+
+After revocation, `TiDBCloudBYOCBlockNewSessions` should be `present` and `TiDBCloudBYOCRevokeOlderSessions` should show a UTC cutoff.
+
+1. The script adds a deny statement to the trust policy for `sts:AssumeRole`, or for Google's `sts:AssumeRoleWithWebIdentity` on the image sync role. It stops for review if it encounters an unsupported trust grant.
+2. It adds a deny statement to the `AWSRevokeOlderSessions` inline policy for sessions issued before the cutoff. Following [AWS session revocation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html), the cutoff includes a 30-second propagation buffer. Repeating `revoke` refreshes the cutoff without adding duplicate statements.
+
+The script reads back IAM settings. Propagation can take longer than 30 seconds. To verify effective access, have the caller confirm that new role assumptions fail and that an existing session can no longer perform a previously permitted read, such as `eks:DescribeCluster` for the data plane manager. [GetCallerIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html) can still succeed with an explicit deny. If a session was issued during propagation, repeat `revoke` after new assumptions are blocked and verify again.
+
+### Restore access
+
+```bash
+python3 tidbcloud_byoc_access.py restore --account-id "$ACCOUNT_ID" --role "$ROLE" --dry-run
+python3 tidbcloud_byoc_access.py restore --account-id "$ACCOUNT_ID" --role "$ROLE"
+python3 tidbcloud_byoc_access.py status --account-id "$ACCOUNT_ID" --role "$ROLE"
+```
+
+Both script-managed statements should now be `absent`. Confirm that the caller can obtain a new session and repeat the permitted read. **Unexpired sessions from before revocation can also regain access.** If credentials were compromised, wait until they expire before restoring access.
+
+The script preserves existing statements in IAM, including earlier customer revocations. It deletes `AWSRevokeOlderSessions` only when removing its own statement leaves it empty. You can restore from another workstation with the same permissions. Repeating `restore` after both statements are gone makes no changes.
+
+### Troubleshooting
+
+The two IAM writes are separate. If a command fails, run `status` on the same account and role. A partial configuration means only one of the two statements is present. Resolve the error and rerun the intended command. A failed second write leaves the first change in place. If a reserved statement ID has unexpected contents, review the live policy before retrying.
+
 ## Update
 
 If you need to update existing CloudFormation stacks (e.g. after modifying the YAML templates), use `tidbcloud-byoc-update.sh`. It automatically fetches existing parameters from deployed stacks, so you don't need to pass them again for those parameters.
@@ -167,7 +227,7 @@ Pass `--parameter NAME=VALUE` to measure a parameter that grows a policy, such a
 python iam_roles/validate_iam_policy_sizes.py --parameter 'AdditionalHostedZoneIds=arn:aws:route53:::hostedzone/Z111AAA'
 ```
 
-The inline-policy limit is a 10,240-character budget shared by all of a role's inline policies, so the checker reports the aggregate per role rather than per policy. CI runs these checks on every change under `iam_roles/`.
+The inline-policy limit is a 10,240-character budget shared by all of a role's inline policies, so the checker reports the aggregate per role. For the four roles above it includes space for the session revocation policy. Allow extra space for any custom policies you add. CI runs these checks on every change under `iam_roles/`.
 
 ### Adding multi-region support to an existing deployment
 

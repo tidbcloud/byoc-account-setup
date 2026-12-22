@@ -74,8 +74,8 @@ Help customers pre-create the minimal IAM roles required for running the TiDB Cl
 These roles and policies are necessary for creating and configuring BYOC Data Plane components, Observability (O11y) tools, and initial deployment permissions.
 
 **Customer Actions:**
-Follow the instructions in `iam_roles/README` to deploy and configure the required IAM roles and policies in your AWS account.
-Once deployed, these roles allow the TiDB Cloud Data Plane and related components to operate securely within your environment.
+Follow the [AWS IAM setup guide](iam_roles/README.md) to deploy and configure the required IAM roles and policies in your AWS account.
+To temporarily suspend or resume access for a single role, see [Revoke and restore access to an AWS role](iam_roles/README.md#revoke-and-restore-access-to-an-aws-role). The change affects every region that uses the selected role in your account.
 
 ---
 

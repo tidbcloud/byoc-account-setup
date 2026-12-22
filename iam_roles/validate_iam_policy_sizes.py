@@ -14,6 +14,7 @@ from pathlib import Path
 
 import yaml
 
+from tidbcloud_byoc_access import ROLES, session_policy
 
 INLINE_POLICY_LIMIT = 10_240
 MANAGED_POLICY_LIMIT = 6_144
@@ -138,8 +139,13 @@ def check_template(path, template, overrides):
         elif resource.get("Type") == "AWS::IAM::Role":
             policies = properties.get("Policies", [])
             total = sum(document_size(policy["PolicyDocument"]) for policy in policies)
-            if policies:
-                print(f"  {logical_id}: inline policies {total}/{INLINE_POLICY_LIMIT} characters")
+            note = ""
+            if properties.get("RoleName") in ROLES:
+                reserve = document_size(session_policy("2000-01-01T00:00:00Z"))
+                total += reserve
+                note = f" (includes {reserve} for session revocation)"
+            if total:
+                print(f"  {logical_id}: inline policies {total}/{INLINE_POLICY_LIMIT} characters{note}")
             if total > INLINE_POLICY_LIMIT:
                 failures.append(f"{path}: {logical_id} exceeds the inline-policy aggregate limit")
     return failures
