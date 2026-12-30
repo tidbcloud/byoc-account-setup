@@ -127,6 +127,15 @@ bash tidbcloud-byoc-update.sh --stack deploy
 
 The managed policy names are `auto-deploy-cli-iam`, `auto-deploy-cli-compute`, `auto-deploy-cli-storage`, `auto-deploy-cli-network`, `auto-deploy-cli-monitoring`, and `auto-deploy-cli-kms`.
 
+#### O11Y API Gateway allowlist rollout
+
+Before deploying the O11Y allowlist to an existing region, update the **deploy** stack in the customer account and original stack region using the command above. Wait for the stack update to complete, then verify that the `auto-deploy-cli-network` policy attached to `auto-deploy-cli` includes both grants.
+
+- `O11yRestApiPolicy` allows `apigateway:PATCH` and `apigateway:UpdateRestApiPolicy` for REST APIs named `o11y-*`.
+- `TiDBCloudStageDeployment` allows `apigateway:PATCH` on stages named `tidbcloud` so the workflow can switch to the new deployment.
+
+If you manage the role outside CloudFormation, apply equivalent grants through your IAM configuration. Check any custom API or stage names against these restrictions before rollout.
+
 #### Policy division principles
 
 When adding a permission, select the policy by the AWS service family that owns the action:
