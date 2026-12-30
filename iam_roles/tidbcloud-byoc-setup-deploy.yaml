@@ -429,6 +429,20 @@ Resources:
               - arn:aws:apigateway:*::/vpclinks/*
               - arn:aws:apigateway:*::/tags/*
             Sid: "ApiGatewayWrite"
+          # Resource/ApiName is supplied for UpdateRestApi. Stage updates use a separate ARN.
+          - Sid: O11yRestApiPolicy
+            Effect: Allow
+            Action:
+              - apigateway:PATCH
+              - apigateway:UpdateRestApiPolicy
+            Resource: arn:aws:apigateway:*::/restapis/*
+            Condition:
+              StringLike:
+                apigateway:Resource/ApiName: "o11y-*"
+          - Sid: TiDBCloudStageDeployment
+            Effect: Allow
+            Action: apigateway:PATCH
+            Resource: arn:aws:apigateway:*::/restapis/*/stages/tidbcloud
           - Action:
               - route53-recovery-control-config:ListControlPanels
               - route53domains:ListDomains
